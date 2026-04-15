@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coral Reef Systems Interaction Diagram</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #fff;
+    font-family: 'Georgia', serif;
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+    color: #1a2a28;
+  }
+  .diagram-wrapper { width: 680px; max-width: 100%; }
+  .diagram-title {
+    font-size: 16px;
+    font-weight: bold;
+    text-align: center;
+    color: #1a2a28;
+    margin-bottom: 8px;
+    letter-spacing: 0.015em;
+  }
+  .diagram-subtitle {
+    font-size: 12px;
+    text-align: center;
+    color: #67746c;
+    margin-bottom: 14px;
+    font-style: italic;
+  }
+  svg { width: 100%; height: auto; display: block; }
+
+  .zone { cursor: pointer; transition: opacity 0.2s ease; }
+  .zone:hover { opacity: 0.92; }
+  .zone:hover .zone-highlight { opacity: 1; }
+  .zone-highlight { opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
+
+  @keyframes flowDown { 0% { stroke-dashoffset: 24; } 100% { stroke-dashoffset: 0; } }
+  @keyframes flowUp   { 0% { stroke-dashoffset: 0; }  100% { stroke-dashoffset: 24; } }
+  .arrow-down  { animation: flowDown  1.8s linear infinite; }
+  .arrow-up    { animation: flowUp    1.8s linear infinite; }
+
+  .popup-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(10,20,18,0.20); z-index: 100;
+    align-items: center; justify-content: center;
+  }
+  .popup-overlay.active { display: flex; }
+  .popup-card {
+    background: #fffdf9; border-radius: 10px; width: 330px;
+    box-shadow: 0 10px 36px rgba(0,0,0,0.18); overflow: hidden;
+    font-family: 'Georgia', serif;
+    border: 1px solid rgba(80,100,95,0.10);
+  }
+  .popup-bar { height: 6px; }
+  .popup-body { padding: 18px 20px 16px; }
+  .popup-label { font-size: 10px; font-weight: bold; letter-spacing: 0.10em; text-transform: uppercase; margin-bottom: 6px; }
+  .popup-title { font-size: 15px; font-weight: bold; color: #1a2a23; margin-bottom: 8px; line-height: 1.3; }
+  .popup-text  { font-size: 13px; color: #445248; line-height: 1.6; }
+  .popup-close {
+    display: block; margin: 12px 20px 16px auto; width: fit-content;
+    font-size: 12px; color: #7a857f; cursor: pointer;
+    border: 1px solid #e3e7e1; border-radius: 4px; padding: 4px 12px;
+    background: #f7f8f5; font-family: 'Georgia', serif;
+  }
+  .popup-close:hover { background: #eff2ed; }
+</style>
+</head>
+<body>
+<div class="diagram-wrapper">
+  <div class="diagram-title">Where All Systems Meet: A Coral Reef Cross-Section</div>
+  <div class="diagram-subtitle">Click any zone to explore the interaction<br><span style="font-size:11px;color:#777;">Follow the arrows to trace how sunlight, minerals, and living chemistry build a reef.</span></div>
+
+<svg viewBox="0 0 680 660" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" width="680">
+  <defs>
+    <linearGradient id="skyGradR" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C8DEFA"/>
+      <stop offset="100%" stop-color="#E8F4FF"/>
+    </linearGradient>
+    <linearGradient id="oceanGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A7EA8" stop-opacity="0.82"/>
+      <stop offset="55%" stop-color="#0F5F80" stop-opacity="0.90"/>
+      <stop offset="100%" stop-color="#0A4060" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="stoneGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#B08A5A"/>
+      <stop offset="55%" stop-color="#8C6A3C"/>
+      <stop offset="100%" stop-color="#6A4E28"/>
+    </linearGradient>
+    <linearGradient id="sunRay" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE066" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#FFE066" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="waterLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%"   stop-color="#6BCFEA" stop-opacity="0.0"/>
+      <stop offset="30%"  stop-color="#A8E6F5" stop-opacity="0.55"/>
+      <stop offset="70%"  stop-color="#A8E6F5" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#6BCFEA" stop-opacity="0.0"/>
+    </linearGradient>
+    <!-- Fine grain — sky and water -->
+    <filter id="grainR" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="table" tableValues="0 0.025"/></feComponentTransfer>
+    </filter>
+    <!-- Coarser grain — geosphere limestone -->
+    <filter id="rockGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.38" numOctaves="4" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="table" tableValues="0 0.07"/></feComponentTransfer>
+    </filter>
+    <!-- Medium roughness — reef mound surface -->
+    <filter id="reefGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="table" tableValues="0 0.09"/></feComponentTransfer>
+    </filter>
+    <marker id="mYellow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0,8 4,0 8" fill="#D4A800"/></marker>
+    <marker id="mTeal"   markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0,8 4,0 8" fill="#2B8B8E"/></marker>
+    <marker id="mOrange" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0,8 4,0 8" fill="#B85A28"/></marker>
+    <marker id="mBlue"   markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><polygon points="0 0,4 2,0 4" fill="#E8F6FF"/></marker>
+    <marker id="mAqua"   markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0,8 4,0 8" fill="#1EBFA8"/></marker>
+    <marker id="mAmber"  markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0,8 4,0 8" fill="#C8900A"/></marker>
+  </defs>
+
+  <!-- ══════════════════════════════════ -->
+  <!-- ATMOSPHERE                        -->
+  <!-- ══════════════════════════════════ -->
+  <g class="zone" id="zone-atm" onclick="showPopup('atmosphere')">
+    <rect x="0" y="0" width="680" height="100" fill="url(#skyGradR)"/>
+    <rect x="0" y="0" width="680" height="100" filter="url(#grainR)"/>
+    <rect class="zone-highlight" x="0" y="0" width="680" height="100" fill="#4A90D9" opacity="0.07"/>
+    <!-- Faint atmospheric softness band just above waterline -->
+    <rect x="0" y="78" width="680" height="24" fill="#FFFFFF" opacity="0.06"/>
+    <!-- Sun -->
+    <circle cx="580" cy="42" r="26" fill="#FFE066" opacity="0.92"/>
+    <circle cx="580" cy="42" r="32" fill="#FFE066" opacity="0.22"/>
+    <line x1="580" y1="6"  x2="580" y2="2"  stroke="#FFD700" stroke-width="2.2" opacity="0.7"/>
+    <line x1="604" y1="18" x2="608" y2="14" stroke="#FFD700" stroke-width="2.2" opacity="0.7"/>
+    <line x1="616" y1="42" x2="621" y2="42" stroke="#FFD700" stroke-width="2.2" opacity="0.7"/>
+    <line x1="604" y1="66" x2="608" y2="70" stroke="#FFD700" stroke-width="2.2" opacity="0.7"/>
+    <line x1="556" y1="18" x2="552" y2="14" stroke="#FFD700" stroke-width="2.2" opacity="0.7"/>
+    <line x1="544" y1="42" x2="539" y2="42" stroke="#FFD700" stroke-width="2.2" opacity="0.7"/>
+    <line x1="556" y1="66" x2="552" y2="70" stroke="#FFD700" stroke-width="2.2" opacity="0.7"/>
+    <line x1="580" y1="78" x2="580" y2="82" stroke="#FFD700" stroke-width="2.2" opacity="0.7"/>
+    <!-- Labels -->
+    <rect x="8" y="6" width="112" height="22" rx="4" fill="#4A89B7" opacity="0.80"/>
+    <text x="64" y="21" text-anchor="middle" font-size="11" font-weight="bold" fill="white" font-family="Georgia,serif">ATMOSPHERE</text>
+    <rect x="490" y="70" width="68" height="18" rx="3" fill="#FFFBE8" opacity="0.88"/>
+    <text x="524" y="83" text-anchor="middle" font-size="11" fill="#A07800" font-family="Georgia,serif" font-style="italic">sunlight</text>
+    <!-- CO₂ dissolving into ocean at water surface -->
+    <rect x="230" y="70" width="106" height="20" rx="3" fill="#4A89B7" opacity="0.72"/>
+    <text x="283" y="84" text-anchor="middle" font-size="10.5" fill="#E8F6FF" font-family="Georgia,serif" font-style="italic">CO₂ ↓ into ocean</text>
+    <!-- O₂ rising from ocean into atmosphere -->
+    <rect x="134" y="70" width="88" height="20" rx="3" fill="#1EBFA8" opacity="0.72"/>
+    <text x="178" y="84" text-anchor="middle" font-size="10.5" fill="#E8FEF8" font-family="Georgia,serif" font-style="italic">O₂ ↑ to air</text>
+  </g>
+
+  <!-- Water surface -->
+  <path d="M 0 100 Q 85 96 170 100 Q 255 104 340 100 Q 425 96 510 100 Q 595 104 680 100" fill="none" stroke="url(#waterLine)" stroke-width="3"/>
+  <path d="M 0 103 Q 85 99 170 103 Q 255 107 340 103 Q 425 99 510 103 Q 595 107 680 103" fill="none" stroke="white" stroke-width="0.8" opacity="0.35"/>
+
+  <!-- ══════════════════════════════════ -->
+  <!-- HYDROSPHERE                       -->
+  <!-- ══════════════════════════════════ -->
+  <g class="zone" id="zone-hydro" onclick="showPopup('hydrosphere')">
+    <rect x="0" y="100" width="680" height="300" fill="url(#oceanGrad)"/>
+    <rect x="0" y="100" width="680" height="300" filter="url(#grainR)"/>
+    <rect class="zone-highlight" x="0" y="100" width="680" height="300" fill="#2A9D8F" opacity="0.06"/>
+    <!-- Sunlight rays -->
+    <rect x="460" y="100" width="18" height="230" fill="url(#sunRay)" opacity="0.22" transform="skewX(-6)"/>
+    <rect x="510" y="100" width="12" height="200" fill="url(#sunRay)" opacity="0.16" transform="skewX(-4)"/>
+    <rect x="420" y="100" width="10" height="180" fill="url(#sunRay)" opacity="0.14" transform="skewX(-8)"/>
+    <rect x="540" y="100" width="8"  height="160" fill="url(#sunRay)" opacity="0.12" transform="skewX(-3)"/>
+
+    <!-- ── CAUSTIC LIGHT PATTERNS — upper water ── -->
+    <!-- Row 1 — just below surface y≈112 -->
+    <path d="M 30 112 C 50 107, 68 117, 88 112 C 108 107, 126 117, 146 112 C 166 107, 184 117, 204 112" stroke="#E8F8FF" stroke-width="1.4" fill="none" opacity="0.22"/>
+    <path d="M 260 108 C 284 103, 306 113, 330 108 C 354 103, 376 113, 400 108 C 424 103, 446 113, 470 108" stroke="#E8F8FF" stroke-width="1.2" fill="none" opacity="0.18"/>
+    <path d="M 360 114 C 386 109, 410 119, 436 114 C 462 109, 488 119, 514 114 C 540 109, 566 119, 592 114" stroke="#E8F8FF" stroke-width="1.0" fill="none" opacity="0.16"/>
+    <!-- Row 2 — y≈138 -->
+    <path d="M 80 138 C 108 133, 132 143, 158 138 C 184 133, 208 143, 234 138 C 260 133, 284 143, 310 138" stroke="#E8F8FF" stroke-width="1.3" fill="none" opacity="0.18"/>
+    <path d="M 380 135 C 408 130, 432 140, 458 135 C 484 130, 508 140, 534 135 C 560 130, 584 140, 610 135" stroke="#E8F8FF" stroke-width="1.1" fill="none" opacity="0.15"/>
+    <path d="M 140 142 C 164 137, 188 147, 212 142 C 236 137, 260 147, 284 142" stroke="#E8F8FF" stroke-width="0.9" fill="none" opacity="0.13"/>
+    <!-- Row 3 — y≈166 -->
+    <path d="M 50 166 C 78 161, 104 171, 132 166 C 160 161, 186 171, 214 166 C 242 161, 268 171, 296 166" stroke="#E8F8FF" stroke-width="1.1" fill="none" opacity="0.14"/>
+    <path d="M 340 162 C 368 157, 396 167, 424 162 C 452 157, 480 167, 508 162 C 536 157, 564 167, 592 162" stroke="#E8F8FF" stroke-width="0.9" fill="none" opacity="0.11"/>
+    <!-- Row 4 — y≈192, fading -->
+    <path d="M 100 192 C 132 187, 162 197, 194 192 C 226 187, 256 197, 288 192 C 320 187, 350 197, 382 192" stroke="#E8F8FF" stroke-width="0.9" fill="none" opacity="0.09"/>
+    <path d="M 430 188 C 460 183, 490 193, 520 188 C 550 183, 580 193, 610 188" stroke="#E8F8FF" stroke-width="0.8" fill="none" opacity="0.08"/>
+    <!-- Row 5 — y≈218, deep -->
+    <path d="M 60 218 C 96 213, 130 223, 166 218 C 202 213, 236 223, 272 218 C 308 213, 342 223, 378 218" stroke="#E8F8FF" stroke-width="0.8" fill="none" opacity="0.06"/>
+    <path d="M 400 215 C 434 210, 468 220, 502 215 C 536 210, 570 220, 604 215" stroke="#E8F8FF" stroke-width="0.7" fill="none" opacity="0.05"/>
+    <!-- Deeper caustic remnants y≈246-272 -->
+    <path d="M 90 246 C 126 241, 160 251, 196 246 C 232 241, 266 251, 302 246" stroke="#E8F8FF" stroke-width="0.7" fill="none" opacity="0.045"/>
+    <path d="M 340 252 C 374 247, 408 257, 442 252 C 476 247, 510 257, 544 252" stroke="#E8F8FF" stroke-width="0.65" fill="none" opacity="0.04"/>
+    <path d="M 180 272 C 216 267, 250 277, 286 272 C 322 267, 356 277, 392 272" stroke="#E8F8FF" stroke-width="0.6" fill="none" opacity="0.035"/>
+
+    <!-- Dissolved minerals label -->
+    <rect x="8" y="118" width="160" height="32" rx="4" fill="#0A4060" opacity="0.55"/>
+    <text x="88" y="132" text-anchor="middle" font-size="10.8" fill="#A8E6F5" font-family="Georgia,serif" font-style="italic">dissolved Ca²⁺ + CO₃²⁻</text>
+    <text x="88" y="147" text-anchor="middle" font-size="10.8" fill="#A8E6F5" font-family="Georgia,serif" font-style="italic">(calcium + carbonate ions)</text>
+
+    <!-- Fish -->
+    <ellipse cx="180" cy="155" rx="14" ry="6" fill="#FF6B35" opacity="0.80"/><polygon points="194,155 202,149 202,161" fill="#FF6B35" opacity="0.80"/><circle cx="174" cy="153" r="1.5" fill="#222" opacity="0.7"/>
+    <ellipse cx="260" cy="175" rx="11" ry="5" fill="#4ECDC4" opacity="0.75"/><polygon points="271,175 278,170 278,180" fill="#4ECDC4" opacity="0.75"/><circle cx="255" cy="173" r="1.5" fill="#222" opacity="0.7"/>
+    <ellipse cx="130" cy="200" rx="10" ry="4" fill="#FFE66D" opacity="0.72"/><polygon points="120,200 113,196 113,204" fill="#FFE66D" opacity="0.72"/><circle cx="134" cy="198" r="1.2" fill="#222" opacity="0.7"/>
+    <ellipse cx="320" cy="145" rx="12" ry="5" fill="#FF6B35" opacity="0.70"/><polygon points="332,145 339,140 339,150" fill="#FF6B35" opacity="0.70"/><circle cx="315" cy="143" r="1.5" fill="#222" opacity="0.7"/>
+    <ellipse cx="90" cy="168" rx="9" ry="4" fill="#4ECDC4" opacity="0.68"/><polygon points="99,168 106,164 106,172" fill="#4ECDC4" opacity="0.68"/><circle cx="86" cy="166" r="1.2" fill="#222" opacity="0.7"/>
+
+    <!-- HYDROSPHERE label -->
+    <rect x="8" y="164" width="116" height="22" rx="4" fill="#0F5F80" opacity="0.80"/>
+    <text x="66" y="179" text-anchor="middle" font-size="11" font-weight="bold" fill="white" font-family="Georgia,serif">HYDROSPHERE</text>
+  </g>
+
+  <!-- ══════════════════════════════════ -->
+  <!-- BIOSPHERE                         -->
+  <!-- ══════════════════════════════════ -->
+  <g class="zone" id="zone-bio" onclick="showPopup('biosphere')">
+    <rect class="zone-highlight" x="0" y="280" width="680" height="120" fill="#E07A45" opacity="0.06"/>
+
+    <!-- Reef mound — warmer/lighter than geosphere -->
+    <path d="M 60 390 C 80 340, 130 310, 180 305 C 210 302, 240 318, 260 330
+             C 280 342, 300 348, 320 345 C 345 341, 375 325, 410 318
+             C 445 311, 480 320, 510 335 C 535 348, 555 365, 570 380
+             C 585 392, 600 395, 620 390 L 620 400 L 60 400 Z" fill="#A9743A" opacity="0.62"/>
+    <path d="M 60 390 C 80 340, 130 310, 180 305 C 210 302, 240 318, 260 330
+             C 280 342, 300 348, 320 345 C 345 341, 375 325, 410 318
+             C 445 311, 480 320, 510 335 C 535 348, 555 365, 570 380
+             C 585 392, 600 395, 620 390 L 620 400 L 60 400 Z" fill="#E07A45" opacity="0.08"/>
+    <!-- Reef mound roughness grain -->
+    <path d="M 60 390 C 80 340, 130 310, 180 305 C 210 302, 240 318, 260 330
+             C 280 342, 300 348, 320 345 C 345 341, 375 325, 410 318
+             C 445 311, 480 320, 510 335 C 535 348, 555 365, 570 380
+             C 585 392, 600 395, 620 390 L 620 400 L 60 400 Z" filter="url(#reefGrain)" opacity="0.85"/>
+    <!-- Encrusting dots -->
+    <circle cx="78"  cy="365" r="3.5" fill="#C87840" opacity="0.55"/><circle cx="96"  cy="348" r="2.8" fill="#B86830" opacity="0.50"/>
+    <circle cx="112" cy="338" r="3.2" fill="#D08848" opacity="0.52"/><circle cx="128" cy="328" r="2.5" fill="#C07838" opacity="0.48"/>
+    <circle cx="148" cy="318" r="3.0" fill="#B86830" opacity="0.50"/><circle cx="164" cy="312" r="2.2" fill="#D08848" opacity="0.45"/>
+    <circle cx="194" cy="310" r="3.2" fill="#C87840" opacity="0.52"/><circle cx="216" cy="318" r="2.6" fill="#B86830" opacity="0.48"/>
+    <circle cx="238" cy="325" r="3.0" fill="#D08848" opacity="0.50"/><circle cx="256" cy="332" r="2.4" fill="#C07838" opacity="0.46"/>
+    <circle cx="278" cy="342" r="2.8" fill="#B86830" opacity="0.48"/><circle cx="300" cy="347" r="3.4" fill="#C87840" opacity="0.52"/>
+    <circle cx="322" cy="346" r="2.6" fill="#D08848" opacity="0.48"/><circle cx="344" cy="340" r="3.0" fill="#C07838" opacity="0.50"/>
+    <circle cx="368" cy="332" r="2.8" fill="#B86830" opacity="0.48"/><circle cx="390" cy="325" r="3.2" fill="#C87840" opacity="0.52"/>
+    <circle cx="414" cy="320" r="2.5" fill="#D08848" opacity="0.46"/><circle cx="438" cy="322" r="2.8" fill="#C07838" opacity="0.48"/>
+    <circle cx="462" cy="328" r="3.0" fill="#B86830" opacity="0.50"/><circle cx="484" cy="336" r="2.4" fill="#C87840" opacity="0.46"/>
+    <circle cx="504" cy="344" r="2.8" fill="#D08848" opacity="0.48"/><circle cx="524" cy="352" r="2.2" fill="#C07838" opacity="0.44"/>
+    <circle cx="544" cy="362" r="2.6" fill="#B86830" opacity="0.46"/><circle cx="560" cy="372" r="2.4" fill="#C87840" opacity="0.44"/>
+
+    <!-- Branch 1 — left -->
+    <path d="M 100 390 C 98 365, 94 345, 90 325" stroke="#C8622A" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M 94 350 C 86 338, 76 330, 68 322" stroke="#C8622A" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M 94 350 C 102 340, 108 330, 112 320" stroke="#C8622A" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M 98 370 C 88 362, 78 358, 70 352" stroke="#C8622A" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="90" cy="325" r="4" fill="#E8A060" opacity="0.9"/><circle cx="68" cy="322" r="3.5" fill="#E8A060" opacity="0.9"/><circle cx="112" cy="320" r="3.5" fill="#E8A060" opacity="0.9"/><circle cx="70" cy="352" r="3" fill="#E8A060" opacity="0.85"/>
+    <circle cx="90" cy="325" r="6" fill="#8AB84A" opacity="0.30"/><circle cx="68" cy="322" r="5" fill="#8AB84A" opacity="0.28"/><circle cx="112" cy="320" r="5" fill="#8AB84A" opacity="0.28"/>
+
+    <!-- Branch 2 — left-center -->
+    <path d="M 180 390 C 178 362, 172 338, 168 312" stroke="#B85A28" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M 172 345 C 160 330, 148 320, 138 310" stroke="#B85A28" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+    <path d="M 172 345 C 184 332, 194 322, 200 312" stroke="#B85A28" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+    <path d="M 174 368 C 162 358, 152 352, 142 346" stroke="#B85A28" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M 174 368 C 186 360, 196 355, 205 350" stroke="#B85A28" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="168" cy="312" r="4.5" fill="#F0A870" opacity="0.9"/><circle cx="138" cy="310" r="4" fill="#F0A870" opacity="0.9"/><circle cx="200" cy="312" r="4" fill="#F0A870" opacity="0.9"/><circle cx="142" cy="346" r="3.5" fill="#F0A870" opacity="0.85"/><circle cx="205" cy="350" r="3.5" fill="#F0A870" opacity="0.85"/>
+    <circle cx="168" cy="312" r="7" fill="#8AB84A" opacity="0.32"/><circle cx="138" cy="310" r="6" fill="#8AB84A" opacity="0.28"/><circle cx="200" cy="312" r="6" fill="#8AB84A" opacity="0.28"/>
+
+    <!-- Branch 3 — center (tallest) -->
+    <path d="M 310 395 C 308 358, 304 325, 300 295" stroke="#A85020" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M 303 330 C 288 312, 272 300, 256 290" stroke="#A85020" stroke-width="6.5" fill="none" stroke-linecap="round"/>
+    <path d="M 303 330 C 318 314, 334 302, 348 292" stroke="#A85020" stroke-width="6.5" fill="none" stroke-linecap="round"/>
+    <path d="M 304 355 C 290 342, 276 336, 262 330" stroke="#A85020" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M 304 355 C 318 344, 332 338, 345 333" stroke="#A85020" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M 304 375 C 290 368, 278 365, 268 362" stroke="#A85020" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M 304 375 C 318 369, 330 367, 340 364" stroke="#A85020" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="300" cy="295" r="5.5" fill="#F5B880" opacity="0.92"/><circle cx="256" cy="290" r="5" fill="#F5B880" opacity="0.90"/><circle cx="348" cy="292" r="5" fill="#F5B880" opacity="0.90"/><circle cx="262" cy="330" r="4.5" fill="#F5B880" opacity="0.88"/><circle cx="345" cy="333" r="4.5" fill="#F5B880" opacity="0.88"/><circle cx="268" cy="362" r="3.5" fill="#F5B880" opacity="0.85"/><circle cx="340" cy="364" r="3.5" fill="#F5B880" opacity="0.85"/>
+    <circle cx="300" cy="295" r="9" fill="#8AB84A" opacity="0.35"/><circle cx="256" cy="290" r="8" fill="#8AB84A" opacity="0.30"/><circle cx="348" cy="292" r="8" fill="#8AB84A" opacity="0.30"/>
+
+    <!-- Branch 4 — right-center -->
+    <path d="M 450 392 C 448 364, 444 340, 440 314" stroke="#B85A28" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M 443 348 C 430 334, 418 326, 408 318" stroke="#B85A28" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+    <path d="M 443 348 C 456 336, 466 328, 474 320" stroke="#B85A28" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+    <path d="M 444 370 C 432 362, 422 358, 412 354" stroke="#B85A28" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="440" cy="314" r="4.5" fill="#F0A870" opacity="0.90"/><circle cx="408" cy="318" r="4" fill="#F0A870" opacity="0.88"/><circle cx="474" cy="320" r="4" fill="#F0A870" opacity="0.88"/><circle cx="412" cy="354" r="3.5" fill="#F0A870" opacity="0.85"/>
+    <circle cx="440" cy="314" r="7" fill="#8AB84A" opacity="0.30"/><circle cx="408" cy="318" r="6" fill="#8AB84A" opacity="0.27"/>
+
+    <!-- Branch 5 — right -->
+    <path d="M 560 390 C 558 366, 554 344, 550 322" stroke="#C8622A" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M 553 352 C 542 340, 532 334, 522 328" stroke="#C8622A" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M 553 352 C 564 342, 572 336, 580 330" stroke="#C8622A" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="550" cy="322" r="4" fill="#E8A060" opacity="0.90"/><circle cx="522" cy="328" r="3.5" fill="#E8A060" opacity="0.88"/><circle cx="580" cy="330" r="3.5" fill="#E8A060" opacity="0.88"/>
+    <circle cx="550" cy="322" r="6" fill="#8AB84A" opacity="0.28"/>
+
+    <!-- BIOSPHERE label -->
+    <rect x="8" y="280" width="100" height="22" rx="4" fill="#A85020" opacity="0.80"/>
+    <text x="58" y="295" text-anchor="middle" font-size="11" font-weight="bold" fill="white" font-family="Georgia,serif">BIOSPHERE</text>
+    <!-- CaCO₃ skeleton label -->
+    <rect x="8" y="345" width="118" height="20" rx="3" fill="#6A4228" opacity="0.80"/>
+    <text x="67" y="359" text-anchor="middle" font-size="10.8" fill="#F5C890" font-family="Georgia,serif" font-style="italic">CaCO₃ skeleton</text>
+  </g>
+
+  <!-- ══════════════════════════════════ -->
+  <!-- GEOSPHERE                         -->
+  <!-- ══════════════════════════════════ -->
+  <g class="zone" id="zone-geo" onclick="showPopup('geosphere')">
+    <rect x="0" y="400" width="680" height="100" fill="url(#stoneGrad)"/>
+    <rect x="0" y="400" width="680" height="100" filter="url(#grainR)"/>
+    <rect x="0" y="400" width="680" height="100" filter="url(#rockGrain)"/>
+    <rect class="zone-highlight" x="0" y="400" width="680" height="100" fill="#B08A5A" opacity="0.07"/>
+    <!-- Strata lines -->
+    <line x1="0" y1="420" x2="680" y2="420" stroke="#C0985A" stroke-width="0.7" opacity="0.30"/>
+    <line x1="0" y1="442" x2="680" y2="442" stroke="#C0985A" stroke-width="0.7" opacity="0.24"/>
+    <line x1="0" y1="464" x2="680" y2="464" stroke="#C0985A" stroke-width="0.7" opacity="0.18"/>
+    <rect x="8" y="408" width="108" height="22" rx="4" fill="#6A5030" opacity="0.80"/>
+    <text x="62" y="423" text-anchor="middle" font-size="11" font-weight="bold" fill="white" font-family="Georgia,serif">GEOSPHERE</text>
+    <rect x="8" y="438" width="148" height="20" rx="3" fill="#5A3E20" opacity="0.80"/>
+    <text x="82" y="452" text-anchor="middle" font-size="10.8" fill="#E0C090" font-family="Georgia,serif" font-style="italic">limestone built over millennia</text>
+    <rect x="510" y="438" width="154" height="20" rx="3" fill="#5A3E20" opacity="0.80"/>
+    <text x="587" y="452" text-anchor="middle" font-size="10.8" fill="#E0C090" font-family="Georgia,serif" font-style="italic">calcium carbonate rock</text>
+  </g>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!-- WAVE ENERGY — tightened right-side cluster    -->
+  <!-- ══════════════════════════════════════════════ -->
+
+  <!-- Incoming wave label -->
+  <rect x="474" y="238" width="168" height="18" rx="4" fill="#0A3A55" opacity="0.72"/>
+  <text x="634" y="251" text-anchor="end" font-size="10.8" fill="#E8F6FF" font-family="Georgia,serif" font-style="italic" opacity="0.96">← incoming wave energy</text>
+
+  <!-- WAVE ENERGY header — just above incoming label, centered on wave lines -->
+  <rect x="557" y="218" width="111" height="18" rx="4" fill="#0A3A55" opacity="0.82"/>
+  <text x="612" y="231" text-anchor="middle" font-size="11" font-weight="bold" fill="#A8E6F5" font-family="Georgia,serif">WAVE ENERGY</text>
+
+  <!-- Direction arrow — slightly shortened -->
+  <line x1="640" y1="270" x2="574" y2="270" stroke="#E8F6FF" stroke-width="3.0" marker-end="url(#mBlue)" opacity="0.96"/>
+
+  <!-- Three wave crests — tightened vertical spacing -->
+  <path d="M 668 296 C 658 289, 648 303, 638 296 C 628 289, 618 303, 608 296 C 598 289, 588 303, 578 299 C 572 296, 570 298, 568 301" stroke="#E8F6FF" stroke-width="3.4" fill="none" stroke-linecap="round" opacity="0.92"/>
+  <path d="M 668 317 C 658 310, 648 324, 638 317 C 628 310, 618 324, 608 317 C 598 310, 590 322, 578 318 C 573 315, 571 317, 568 321" stroke="#E8F6FF" stroke-width="3.0" fill="none" stroke-linecap="round" opacity="0.82"/>
+  <path d="M 668 338 C 658 331, 648 345, 638 338 C 628 331, 618 345, 608 338 C 598 331, 590 342, 580 339 C 575 337, 572 339, 570 342" stroke="#E8F6FF" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.70"/>
+
+  <!-- Result box — narrowed and shifted left -->
+  <rect x="472" y="362" width="160" height="34" rx="4" fill="#0A3A55" opacity="0.80"/>
+  <text x="552" y="376" text-anchor="middle" font-size="10.8" fill="#A8E6F5" font-family="Georgia,serif" font-style="italic">wave energy deflected →</text>
+  <text x="552" y="391" text-anchor="middle" font-size="10.8" fill="#A8E6F5" font-family="Georgia,serif" font-style="italic">and absorbed by reef</text>
+
+  <!-- ══════════════════════════════════ -->
+  <!-- FLOW ARROWS                       -->
+  <!-- ══════════════════════════════════ -->
+
+  <!-- CO₂ dissolving from atmosphere into ocean — short arrow at waterline -->
+  <path class="arrow-down" d="M 283 90 C 283 94, 283 97, 283 102"
+    stroke="#4A89B7" stroke-width="2.2" stroke-dasharray="4,4" fill="none"
+    stroke-linecap="round" marker-end="url(#mTeal)" opacity="0.80"/>
+
+  <!-- 1. Sunlight — physically accurate refraction angle, PROTECTED -->
+  <path class="arrow-down" d="M 524 100 C 522 160, 458 220, 420 280"
+    stroke="#D4A800" stroke-width="3.0" stroke-dasharray="6,7" fill="none"
+    stroke-linecap="round" marker-end="url(#mYellow)" opacity="0.92"/>
+  <rect x="438" y="188" width="62" height="17" rx="3" fill="#FFFBE8" opacity="0.90"/>
+  <text x="469" y="200" text-anchor="middle" font-size="10.8" fill="#A07800" font-family="Georgia,serif" font-style="italic">sunlight</text>
+
+  <!-- 2. Dissolved minerals (teal) -->
+  <path class="arrow-down" d="M 170 190 C 168 230, 168 265, 170 305"
+    stroke="#2B8B8E" stroke-width="3.2" stroke-dasharray="6,7" fill="none"
+    stroke-linecap="round" marker-end="url(#mTeal)" opacity="0.96"/>
+  <rect x="62" y="242" width="100" height="17" rx="3" fill="#E4F8F6" opacity="0.90"/>
+  <text x="112" y="254" text-anchor="middle" font-size="10.8" fill="#1A6B6E" font-family="Georgia,serif" font-style="italic">Ca²⁺ + CO₃²⁻</text>
+
+  <!-- 3. Sugars (amber) — clarified label, normalized opacity -->
+  <path class="arrow-down" d="M 310 290 C 310 310, 308 330, 308 360"
+    stroke="#C8900A" stroke-width="3.0" stroke-dasharray="5,6" fill="none"
+    stroke-linecap="round" marker-end="url(#mAmber)" opacity="0.92"/>
+  <rect x="244" y="310" width="132" height="32" rx="3" fill="#FDF4DC" opacity="0.90"/>
+  <text x="310" y="324" text-anchor="middle" font-size="10.8" fill="#8A5A00" font-family="Georgia,serif" font-style="italic">photosynthetic sugars</text>
+  <text x="310" y="338" text-anchor="middle" font-size="10.8" fill="#8A5A00" font-family="Georgia,serif" font-style="italic">fuel calcification</text>
+
+  <!-- 4. CaCO₃ skeleton — PROTECTED: ~1 cm per year annotation kept -->
+  <path class="arrow-down" d="M 180 370 C 180 382, 180 392, 180 400"
+    stroke="#B85A28" stroke-width="3.0" stroke-dasharray="5,6" fill="none"
+    stroke-linecap="round" marker-end="url(#mOrange)" opacity="0.92"/>
+  <rect x="186" y="374" width="82" height="17" rx="3" fill="#FDF0E4" opacity="0.90"/>
+  <text x="227" y="386" text-anchor="middle" font-size="10.8" fill="#8A3A10" font-family="Georgia,serif" font-style="italic">CaCO₃ skeleton</text>
+  <rect x="186" y="393" width="82" height="15" rx="3" fill="#FDF0E4" opacity="0.88"/>
+  <text x="227" y="404" text-anchor="middle" font-size="10.8" fill="#B85A28" font-family="Georgia,serif" font-style="italic">~1 cm per year</text>
+
+  <!-- 5. O₂ (aqua) — extended to cross water surface into atmosphere -->
+  <path class="arrow-up" d="M 232 280 C 230 240, 228 200, 226 152 C 224 130, 220 110, 178 102"
+    stroke="#1EBFA8" stroke-width="3.2" stroke-dasharray="5,6" fill="none"
+    stroke-linecap="round" marker-end="url(#mAqua)" opacity="0.92"/>
+  <rect x="174" y="200" width="46" height="17" rx="3" fill="#E0F8F4" opacity="0.90"/>
+  <text x="197" y="212" text-anchor="middle" font-size="10.8" fill="#0E7A6A" font-family="Georgia,serif" font-style="italic">O₂</text>
+
+  <!-- Amber dotted connector — inset to sugars arrow start -->
+  <path d="M 390 266 C 380 272, 355 278, 318 287"
+    stroke="#C8900A" stroke-width="1.4" stroke-dasharray="3,4"
+    fill="none" opacity="0.65"/>
+
+  <!-- ZOOXANTHELLAE INSET cx=390 cy=218 -->
+  <circle cx="390" cy="218" r="48" fill="#0A3A50" opacity="0.90" stroke="#3DBFA0" stroke-width="2"/>
+  <circle cx="390" cy="218" r="48" fill="#1A6A50" opacity="0.18"/>
+  <ellipse cx="390" cy="226" rx="24" ry="29" fill="#C8622A" opacity="0.88"/>
+  <ellipse cx="390" cy="200" rx="9" ry="5" fill="#7A2E10" opacity="0.70"/>
+  <line x1="381" y1="198" x2="372" y2="189" stroke="#E8A060" stroke-width="2.2" stroke-linecap="round" opacity="0.80"/>
+  <line x1="390" y1="196" x2="390" y2="185" stroke="#E8A060" stroke-width="2.2" stroke-linecap="round" opacity="0.80"/>
+  <line x1="399" y1="198" x2="408" y2="189" stroke="#E8A060" stroke-width="2.2" stroke-linecap="round" opacity="0.80"/>
+  <circle cx="372" cy="189" r="2.8" fill="#E8A060" opacity="0.90"/>
+  <circle cx="390" cy="185" r="2.8" fill="#E8A060" opacity="0.90"/>
+  <circle cx="408" cy="189" r="2.8" fill="#E8A060" opacity="0.90"/>
+  <circle cx="383" cy="215" r="4.2" fill="#8AB84A" opacity="0.95"/>
+  <circle cx="396" cy="211" r="3.8" fill="#6A9A30" opacity="0.92"/>
+  <circle cx="384" cy="228" r="4.2" fill="#8AB84A" opacity="0.95"/>
+  <circle cx="397" cy="226" r="3.8" fill="#6A9A30" opacity="0.92"/>
+  <circle cx="379" cy="226" r="3.2" fill="#8AB84A" opacity="0.88"/>
+  <circle cx="391" cy="240" r="3.8" fill="#6A9A30" opacity="0.90"/>
+  <circle cx="402" cy="238" r="3.2" fill="#8AB84A" opacity="0.88"/>
+  <text x="390" y="256" text-anchor="middle" font-size="10.8" fill="#B8E870" font-family="Georgia,serif">zooxanthellae</text>
+  <text x="390" y="166" text-anchor="middle" font-size="10.8" fill="#D4F0E8" font-family="Georgia,serif">inside a polyp</text>
+  <!-- Leader line pointing down to central coral tip -->
+  <line x1="390" y1="266" x2="360" y2="285" stroke="#3DBFA0" stroke-width="1.2" stroke-dasharray="3,3" opacity="0.60"/>
+  <circle cx="360" cy="285" r="2.8" fill="#3DBFA0" opacity="0.50"/>
+
+  <!-- ══════════════════════════════════════════════════ -->
+  <!-- FOOTER: tagline left, compact arrow key right     -->
+  <!-- ══════════════════════════════════════════════════ -->
+  <text x="10" y="562" text-anchor="start" font-size="11" font-style="italic" fill="#666" font-family="Georgia,serif">Environmental Science through Nature's Genius</text>
+
+  <!-- Arrow key — raised to 10.5-10.8px, normalized opacity -->
+  <rect x="526" y="549" width="144" height="106" rx="6" fill="#F4F8FA" stroke="#C8DCE8" stroke-width="0.8"/>
+  <text x="598" y="565" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#2A4A58" font-family="Georgia,serif" letter-spacing="0.05em">ARROW KEY</text>
+  <line x1="536" y1="578" x2="556" y2="578" stroke="#D4A800" stroke-width="2.7" marker-end="url(#mYellow)"/>
+  <text x="562" y="582" font-size="10.5" fill="#2A4A58" font-family="Georgia,serif">sunlight</text>
+  <line x1="536" y1="592" x2="556" y2="592" stroke="#2B8B8E" stroke-width="2.9" marker-end="url(#mTeal)"/>
+  <text x="562" y="596" font-size="10.5" fill="#2A4A58" font-family="Georgia,serif">minerals</text>
+  <line x1="536" y1="606" x2="556" y2="606" stroke="#C8900A" stroke-width="2.7" stroke-dasharray="4,3" marker-end="url(#mAmber)"/>
+  <text x="562" y="610" font-size="10.5" fill="#2A4A58" font-family="Georgia,serif">sugars</text>
+  <line x1="536" y1="620" x2="556" y2="620" stroke="#1EBFA8" stroke-width="2.9" stroke-dasharray="4,3" marker-end="url(#mAqua)"/>
+  <text x="562" y="624" font-size="10.5" fill="#2A4A58" font-family="Georgia,serif">oxygen</text>
+  <line x1="536" y1="634" x2="556" y2="634" stroke="#B85A28" stroke-width="2.7" stroke-dasharray="4,3" marker-end="url(#mOrange)"/>
+  <text x="562" y="638" font-size="10.5" fill="#2A4A58" font-family="Georgia,serif">skeleton</text>
+
+  <!-- Separator at very bottom -->
+  <line x1="0" y1="656" x2="680" y2="656" stroke="#ddd" stroke-width="0.8"/>
+</svg>
+</div>
+
+<!-- POPUP -->
+<div class="popup-overlay" id="popup-overlay" onclick="closePopup(event)">
+  <div class="popup-card">
+    <div class="popup-bar" id="popup-bar"></div>
+    <div class="popup-body">
+      <div class="popup-label" id="popup-label"></div>
+      <div class="popup-title" id="popup-title"></div>
+      <div class="popup-text"  id="popup-text"></div>
+    </div>
+    <span class="popup-close" onclick="document.getElementById('popup-overlay').classList.remove('active')">Close</span>
+  </div>
+</div>
+
+<script>
+const data = {
+  atmosphere: {
+    color: "#D4A800",
+    sphere: "Atmosphere",
+    title: "Sunlight and Gas Exchange",
+    text: "The atmosphere contributes to reef building in two ways. First, sunlight penetrates the water and is captured by zooxanthellae, the photosynthetic algae living inside coral tissue, providing the energy that drives calcification. Second, CO₂ from the atmosphere dissolves continuously into the ocean at the water surface, supplying the carbonate ions that coral polyps combine with calcium to build their limestone skeletons. In return, zooxanthellae and other ocean photosynthesizers release oxygen that crosses back into the atmosphere. The ocean produces roughly half of Earth's atmospheric oxygen through this exchange."
+  },
+  hydrosphere: {
+    color: "#1A7EA8",
+    sphere: "Hydrosphere",
+    title: "Dissolved Minerals and Wave Energy",
+    text: "Seawater supplies the raw materials for reef construction: dissolved calcium ions (Ca²⁺) and carbonate ions (CO₃²⁻). Coral polyps extract these from the surrounding water and combine them to form calcium carbonate, limestone. The reef structure that results then reshapes how water moves, breaking incoming wave energy and creating the sheltered habitats that support extraordinary biodiversity."
+  },
+  biosphere: {
+    color: "#A85020",
+    sphere: "Biosphere",
+    title: "The Coral-Zooxanthellae Partnership",
+    text: "Each coral polyp hosts zooxanthellae, photosynthetic algae that live inside its tissues. The algae capture sunlight and produce sugars that supply the coral with energy for building its limestone skeleton. In return, the coral provides the algae with shelter and access to light. This partnership is so efficient that a colony can build about one centimeter of skeleton per year. Multiply that across millions of colonies over thousands of years and you get the Great Barrier Reef."
+  },
+  geosphere: {
+    color: "#8C6A3C",
+    sphere: "Geosphere",
+    title: "Living Organisms Building Rock",
+    text: "When coral polyps die, their limestone skeletons remain. New polyps settle on top and continue building. Layer by layer, over thousands of years, these calcium carbonate structures accumulate into massive reef formations, solid rock built entirely by living organisms. Coral reefs can rise above the ocean surface, forming islands made entirely from the skeletons of countless tiny animals. Coral is one of many contributors to ocean limestone — microscopic organisms such as foraminifera and coccolithophores produce vast chalk and limestone deposits across the deep seafloor, and calcium carbonate can also precipitate directly from seawater under certain conditions. The reef limestone shown here is the biological kind, built one polyp at a time."
+  }
+};
+
+function showPopup(key) {
+  const d = data[key];
+  document.getElementById('popup-bar').style.background = d.color;
+  document.getElementById('popup-label').style.color    = d.color;
+  document.getElementById('popup-label').textContent    = d.sphere;
+  document.getElementById('popup-title').textContent    = d.title;
+  document.getElementById('popup-text').textContent     = d.text;
+  document.getElementById('popup-overlay').classList.add('active');
+}
+
+function closePopup(e) {
+  if (e.target === document.getElementById('popup-overlay'))
+    document.getElementById('popup-overlay').classList.remove('active');
+}
+</script>
+</body>
+</html>
